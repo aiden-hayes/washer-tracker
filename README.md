@@ -81,7 +81,7 @@ common practice; check them against the AR pump manual.
 ## Deploy to Render
 
 1. **Database.** Render's free Postgres is deleted after 30 days, so use a free
-   database that doesn't expire, such as [Neon](https://neon.tech). Create a
+   database that doesn't expire, such as [Neon](https://neon.com). Create a
    project there and copy its connection string.
 2. In Render, choose **New → Blueprint** and pick this repo. It reads `render.yaml`.
 3. Fill in the prompts: `DATABASE_URL` (the Neon string), `DASHBOARD_PASSWORD`,
