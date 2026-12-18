@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: washer-tracker
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.13.1"
+      - key: API_KEY
+        generateValue: true   # Render makes a random key; copy it into the ESP32 code
+      - key: DASHBOARD_PASSWORD
+        sync: false           # you type this in when creating the service
+      - key: DATABASE_URL
+        sync: false           # paste a Postgres URL (e.g. from Neon); see README
+      - key: DISPLAY_TZ
+        value: America/New_York
+      - key: NTFY_TOPIC
+        sync: false

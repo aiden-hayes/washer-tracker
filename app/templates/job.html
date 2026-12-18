@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Job {{ job.id }} · Washer Tracker{% endblock %}
+{% block content %}
+<section class="card">
+  <h2>Job on {{ job.job_start|local }}</h2>
+  <p class="muted">{{ job.device }} · ended {{ job.job_end|local }} · {{ "%.0f"|format(job.run_minutes) }} min engine time · {{ "%.1f"|format(job.gallons) }} gallons · engine at {{ "%.1f"|format(job.engine_hours_total) }} h</p>
+  <form method="post" class="stack">
+    <label>Job type
+      <input name="job_type" value="{{ job.job_type or '' }}" list="types" placeholder="e.g. House wash, Driveway, Deck">
+      <datalist id="types">{% for t in known_types %}<option value="{{ t }}">{% endfor %}</datalist>
+    </label>
+    <label>Customer <input name="customer" value="{{ job.customer or '' }}"></label>
+    <label>Price charged ($) <input name="price" value="{{ '%.2f'|format(job.price) if job.price else '' }}" inputmode="decimal"></label>
+    <label>Notes <textarea name="notes" rows="3">{{ job.notes or '' }}</textarea></label>
+    <div class="row"><button>Save</button> <a href="/">Cancel</a></div>
+  </form>
+  <form method="post" action="/jobs/{{ job.id }}/delete" class="danger">
+    <button class="link-danger">Delete this job</button>
+  </form>
+</section>
+{% endblock %}

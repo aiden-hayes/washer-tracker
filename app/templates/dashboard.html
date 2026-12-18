@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="tiles">
+  <div class="tile"><div class="label">Engine hours</div><div class="value">{{ "%.1f"|format(summary.engine_hours) }}</div></div>
+  <div class="tile"><div class="label">Jobs logged</div><div class="value">{{ summary.jobs }}</div></div>
+  <div class="tile"><div class="label">Total water</div><div class="value">{{ "{:,.0f}".format(summary.total_gallons) }} <small>gal</small></div></div>
+  <div class="tile"><div class="label">Avg per job</div><div class="value">{{ "%.0f"|format(summary.avg_gallons) }} <small>gal</small> · {{ "%.0f"|format(summary.avg_minutes) }} <small>min</small></div></div>
+</section>
+
+<section class="card">
+  <h2>Maintenance</h2>
+  <div class="maint">
+    {% for s in maintenance %}
+    <div class="mrow {{ s.state }}">
+      <div class="mhead">
+        <span class="mname">{{ s.item.label }}</span>
+        <span class="badge {{ s.state }}">{% if s.state == 'due' %}Due now{% elif s.state == 'soon' %}Due soon{% else %}OK{% endif %}</span>
+      </div>
+      <div class="bar"><div class="fill" style="width: {{ (s.used_fraction * 100)|round(1) }}%"></div></div>
+      <div class="mmeta">
+        {% if s.hours_left > 0 %}{{ "%.1f"|format(s.hours_left) }} h left{% else %}{{ "%.1f"|format(-s.hours_left) }} h overdue{% endif %}
+        of {{ "%.0f"|format(s.interval) }} h
+        {% if s.last_hours is none %}(break-in interval){% endif %}
+        {% if s.days_left is not none %} · {{ s.days_left }} days left{% endif %}
+        {% if s.last_date %} · last done {{ s.last_date|local("%b %d, %Y") }} at {{ "%.1f"|format(s.last_hours) }} h{% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  <form method="post" action="/service" class="inline">
+    <strong>Log a service:</strong>
+    <select name="item">{% for i in items %}<option value="{{ i.key }}">{{ i.label }}</option>{% endfor %}</select>
+    <input name="hours_at_service" placeholder="at hours (blank = now)" inputmode="decimal">
+    <input name="notes" placeholder="notes (optional)">
+    <button>Save</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Gallons per job</h2>
+  {% if chart %}
+  {% set maxg = (chart|map(attribute='gallons')|max) or 1 %}
+  {% set n = chart|length %}
+  {% set w = 100.0 / n %}
+  <svg class="chart" viewBox="0 0 100 42" preserveAspectRatio="none" role="img" aria-label="Gallons per job">
+    {% for p in chart %}
+    {% set h = p.gallons / maxg * 36 %}
+    <rect x="{{ loop.index0 * w + w * 0.15 }}" y="{{ 38 - h }}" width="{{ w * 0.7 }}" height="{{ h }}" rx="0.4"><title>{{ p.date }}: {{ p.gallons }} gal, {{ p.minutes }} min</title></rect>
+    {% endfor %}
+    <line x1="0" y1="38" x2="100" y2="38" class="axis"/>
+  </svg>
+  <div class="chartlabels"><span>{{ chart[0].date }}</span><span>max {{ "%.0f"|format(maxg) }} gal</span><span>{{ chart[-1].date }}</span></div>
+  {% else %}
+  <p class="muted">No jobs yet. Run <code>python scripts/fake_esp32.py</code> to send some test jobs.</p>
+  {% endif %}
+</section>
+
+{% if summary.by_type %}
+<section class="card">
+  <h2>By job type <span class="muted small">(for pricing)</span></h2>
+  <table>
+    <thead><tr><th>Type</th><th class="num">Jobs</th><th class="num">Avg gal</th><th class="num">Avg min</th><th class="num">Avg price</th></tr></thead>
+    <tbody>
+    {% for t in summary.by_type %}
+      <tr><td>{{ t.job_type }}</td><td class="num">{{ t.jobs }}</td><td class="num">{{ "%.0f"|format(t.avg_gallons) }}</td><td class="num">{{ "%.0f"|format(t.avg_minutes) }}</td><td class="num">{% if t.avg_price %}${{ "%.0f"|format(t.avg_price) }}{% else %}–{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+
+<section class="card">
+  <h2>Jobs</h2>
+  {% if jobs %}
+  <table>
+    <thead><tr><th>Date</th><th>Type</th><th>Customer</th><th class="num">Run min</th><th class="num">Gallons</th><th class="num">Engine h</th><th class="num">Price</th><th></th></tr></thead>
+    <tbody>
+    {% for j in jobs %}
+      <tr>
+        <td>{{ j.job_start|local }}</td>
+        <td>{{ j.job_type or "" }}</td>
+        <td>{{ j.customer or "" }}</td>
+        <td class="num">{{ "%.0f"|format(j.run_minutes) }}</td>
+        <td class="num">{{ "%.1f"|format(j.gallons) }}</td>
+        <td class="num">{{ "%.1f"|format(j.engine_hours_total) }}</td>
+        <td class="num">{% if j.price %}${{ "%.0f"|format(j.price) }}{% endif %}</td>
+        <td><a href="/jobs/{{ j.id }}">Edit</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">No jobs yet.</p>
+  {% endif %}
+</section>
+
+{% if services %}
+<section class="card">
+  <h2>Service history</h2>
+  <table>
+    <thead><tr><th>Date</th><th>Item</th><th class="num">At hours</th><th>Notes</th></tr></thead>
+    <tbody>
+    {% for s in services %}
+      <tr><td>{{ s.performed_at|local("%b %d, %Y") }}</td><td>{{ s.item.replace('_', ' ')|capitalize }}</td><td class="num">{{ "%.1f"|format(s.hours_at_service) }}</td><td>{{ s.notes or "" }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+{% endblock %}
